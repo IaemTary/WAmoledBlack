@@ -3,12 +3,18 @@ package com.dhangofa.wadeepdark;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
@@ -108,7 +114,8 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
 
     private static boolean isFabClass(Class<?> c) {
         while (c != null && c != View.class) {
-            if (c.getName().contains("FloatingActionButton")) return true;
+            String n = c.getName();
+            if (n.contains("FloatingActionButton") || n.contains("WDSFab")) return true;
             c = c.getSuperclass();
         }
         return false;
@@ -119,7 +126,24 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
         return Color.alpha(color) >= 200 && lum > 0.8;
     }
 
-    private void themeFab(View v) {
+    private static final int FAB_TAG = 0x7fff0b1a;
+
+    private static String hex(int c) {
+        return Integer.toHexString(c);
+    }
+
+    private static String tintHex(ColorStateList t) {
+        return t == null ? "null" : hex(t.getDefaultColor());
+    }
+
+    private static void fabLog(String msg) {
+        if (fabLogBudget > 0) {
+            fabLogBudget--;
+            XposedBridge.log("WAmoledBlack: " + msg);
+        }
+    }
+
+    private void themeFab(final View v) {
         try {
             float d = v.getResources().getDisplayMetrics().density;
             int w = v.getWidth();
@@ -130,22 +154,86 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
 
             ColorStateList tint = v.getBackgroundTintList();
             if (tint == null) {
-                if (fabClass && fabLogBudget > 0) {
-                    fabLogBudget--;
-                    XposedBridge.log("WAmoledBlack: FAB without background tint: " + v.getClass().getName());
-                }
+                if (fabClass) fabLog("FAB without background tint: " + v.getClass().getName());
                 return;
             }
-            int color = tint.getDefaultColor();
-            if (!isLight(color)) return;
+            boolean ours = Boolean.TRUE.equals(v.getTag(FAB_TAG));
+            boolean light = isLight(tint.getDefaultColor());
+            if (!light && !ours) return;
 
-            v.setBackgroundTintList(ColorStateList.valueOf(FAB_BACKGROUND));
-            ((ImageView) v).setImageTintList(ColorStateList.valueOf(FAB_ICON));
-            if (fabLogBudget > 0) {
-                fabLogBudget--;
-                XposedBridge.log("WAmoledBlack: darkened button " + v.getClass().getName()
-                        + " (" + Integer.toHexString(color) + ")");
+            if (light) {
+                applyFabColors(v);
+                v.setTag(FAB_TAG, Boolean.TRUE);
+                fabLog("darkened " + v.getClass().getName() + " (was " + hex(tint.getDefaultColor()) + ")");
+                logFabDetails(v);
             }
+
+            // Some components re-apply their own colour later. Keep winning.
+            v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    try {
+                        ColorStateList t = v.getBackgroundTintList();
+                        if (t != null && isLight(t.getDefaultColor())) {
+                            applyFabColors(v);
+                            fabLog("button re-applied its own colour (" + hex(t.getDefaultColor()) + "), darkened again");
+                        }
+                    } catch (Throwable ignored) {}
+                    return true;
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private void applyFabColors(View v) {
+        v.setBackgroundTintList(ColorStateList.valueOf(FAB_BACKGROUND));
+        Drawable bg = v.getBackground();
+        if (bg != null) {
+            bg.mutate();
+            bg.setTintList(ColorStateList.valueOf(FAB_BACKGROUND));
+            bg.setTintMode(PorterDuff.Mode.SRC_IN);
+        }
+        ((ImageView) v).setImageTintList(ColorStateList.valueOf(FAB_ICON));
+    }
+
+    // Diagnostics: what is really on screen after we changed it?
+    private void logFabDetails(final View v) {
+        try {
+            StringBuilder sb = new StringBuilder("FAB chain:");
+            for (Class<?> c = v.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                sb.append(' ').append(c.getName());
+            }
+            Drawable bg = v.getBackground();
+            sb.append(" | bg=").append(bg == null ? "null" : bg.getClass().getName());
+            if (bg instanceof LayerDrawable) sb.append(" layers=").append(((LayerDrawable) bg).getNumberOfLayers());
+            sb.append(" | tint=").append(tintHex(v.getBackgroundTintList()));
+            ViewParent p = v.getParent();
+            for (int i = 0; i < 2 && p != null; i++) {
+                sb.append(" | parent").append(i).append('=').append(p.getClass().getName());
+                if (p instanceof View) {
+                    Drawable pb = ((View) p).getBackground();
+                    sb.append(" bg=").append(pb == null ? "null" : pb.getClass().getSimpleName());
+                }
+                p = p.getParent();
+            }
+            fabLog(sb.toString());
+
+            // Draw the button into a bitmap and read the real container colour (left-middle, away from the icon)
+            v.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int w = v.getWidth();
+                        int h = v.getHeight();
+                        if (w <= 0 || h <= 0) return;
+                        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        v.draw(new Canvas(bmp));
+                        int px = bmp.getPixel(Math.max(1, w * 15 / 100), h / 2);
+                        fabLog("pixel on screen after darkening: " + hex(px));
+                        bmp.recycle();
+                    } catch (Throwable ignored) {}
+                }
+            }, 400);
         } catch (Throwable ignored) {}
     }
 
