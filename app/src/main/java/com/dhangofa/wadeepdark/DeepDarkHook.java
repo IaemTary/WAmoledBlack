@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -78,10 +79,74 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                 XposedHelpers.findAndHookConstructor(android.graphics.BlendModeColorFilter.class, int.class, android.graphics.BlendMode.class, colorInterceptHook);
             }
 
+            // Floating action buttons (e.g. the white "new chat" button)
+            XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+                    final View v = (View) param.thisObject;
+                    if (!(v instanceof ImageView) || !v.isClickable()) return;
+                    // Wait for layout so the real size is known
+                    v.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            themeFab(v);
+                        }
+                    });
+                }
+            });
+
             XposedBridge.log("WAmoledBlack: Precise UI Targeting Active!");
         } catch (Throwable t) {
             XposedBridge.log("WAmoledBlack Error: " + t.getMessage());
         }
+    }
+
+    // Not #151515: that value would be matched by the dark-teal rule and turned pure black again
+    private static final int FAB_BACKGROUND = Color.parseColor("#1F1F1F");
+    private static final int FAB_ICON = Color.WHITE;
+    private static int fabLogBudget = 20;
+
+    private static boolean isFabClass(Class<?> c) {
+        while (c != null && c != View.class) {
+            if (c.getName().contains("FloatingActionButton")) return true;
+            c = c.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean isLight(int color) {
+        double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return Color.alpha(color) >= 200 && lum > 0.8;
+    }
+
+    private void themeFab(View v) {
+        try {
+            float d = v.getResources().getDisplayMetrics().density;
+            int w = v.getWidth();
+            int h = v.getHeight();
+            boolean fabClass = isFabClass(v.getClass());
+            boolean fabSized = w >= 44 * d && w <= 80 * d && h >= 44 * d && h <= 80 * d;
+            if (!fabClass && !fabSized) return;
+
+            ColorStateList tint = v.getBackgroundTintList();
+            if (tint == null) {
+                if (fabClass && fabLogBudget > 0) {
+                    fabLogBudget--;
+                    XposedBridge.log("WAmoledBlack: FAB without background tint: " + v.getClass().getName());
+                }
+                return;
+            }
+            int color = tint.getDefaultColor();
+            if (!isLight(color)) return;
+
+            v.setBackgroundTintList(ColorStateList.valueOf(FAB_BACKGROUND));
+            ((ImageView) v).setImageTintList(ColorStateList.valueOf(FAB_ICON));
+            if (fabLogBudget > 0) {
+                fabLogBudget--;
+                XposedBridge.log("WAmoledBlack: darkened button " + v.getClass().getName()
+                        + " (" + Integer.toHexString(color) + ")");
+            }
+        } catch (Throwable ignored) {}
     }
 
     private int getModifiedColor(int originalColor, int pureBlack, int darkGrey) {
