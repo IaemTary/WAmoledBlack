@@ -10,10 +10,18 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+<<<<<<< ours
 import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewParent;
+=======
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+>>>>>>> theirs
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
@@ -85,6 +93,7 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                 XposedHelpers.findAndHookConstructor(android.graphics.BlendModeColorFilter.class, int.class, android.graphics.BlendMode.class, colorInterceptHook);
             }
 
+<<<<<<< ours
             // Floating action buttons (e.g. the white "new chat" button)
             XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
                 @Override
@@ -100,6 +109,9 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                     });
                 }
             });
+=======
+            installFabThemer();
+>>>>>>> theirs
 
             XposedBridge.log("WAmoledBlack: Precise UI Targeting Active!");
         } catch (Throwable t) {
@@ -107,6 +119,7 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
         }
     }
 
+<<<<<<< ours
     // Not #151515: that value would be matched by the dark-teal rule and turned pure black again
     private static final int FAB_BACKGROUND = Color.parseColor("#1F1F1F");
     private static final int FAB_ICON = Color.WHITE;
@@ -141,6 +154,27 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
             fabLogBudget--;
             XposedBridge.log("WAmoledBlack: " + msg);
         }
+=======
+    private static final int FAB_BACKGROUND = Color.BLACK; // #000000
+    private static final int FAB_ICON = Color.WHITE;       // #FFFFFF
+    private static final int FAB_TAG = 0x7fff0b1a;
+    private static final int FAB_LISTENER_TAG = 0x7fff0b1b;
+
+    private void installFabThemer() {
+        XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+                final View v = (View) param.thisObject;
+                if (!v.isClickable()) return;
+                v.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        themeFab(v);
+                    }
+                });
+            }
+        });
+>>>>>>> theirs
     }
 
     private void themeFab(final View v) {
@@ -149,6 +183,7 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
             int w = v.getWidth();
             int h = v.getHeight();
             boolean fabClass = isFabClass(v.getClass());
+<<<<<<< ours
             boolean fabSized = w >= 44 * d && w <= 80 * d && h >= 44 * d && h <= 80 * d;
             if (!fabClass && !fabSized) return;
 
@@ -182,10 +217,36 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                     return true;
                 }
             });
+=======
+            boolean fabSized = w >= 44 * d && w <= 88 * d && h >= 44 * d && h <= 88 * d;
+
+            if (!fabClass && !fabSized) return;
+            if (!fabClass && !(v instanceof ImageView)) return;
+            if (!fabClass && !isLightOrNeedsTheme(v)) return;
+
+            applyFabColors(v);
+            v.setTag(FAB_TAG, Boolean.TRUE);
+
+            if (!Boolean.TRUE.equals(v.getTag(FAB_LISTENER_TAG))) {
+                v.setTag(FAB_LISTENER_TAG, Boolean.TRUE);
+                v.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        try {
+                            if (Boolean.TRUE.equals(v.getTag(FAB_TAG))) {
+                                applyFabColors(v);
+                            }
+                        } catch (Throwable ignored) {}
+                        return true;
+                    }
+                });
+            }
+>>>>>>> theirs
         } catch (Throwable ignored) {}
     }
 
     private void applyFabColors(View v) {
+<<<<<<< ours
         v.setBackgroundTintList(ColorStateList.valueOf(FAB_BACKGROUND));
         Drawable bg = v.getBackground();
         if (bg != null) {
@@ -235,6 +296,80 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                 }
             }, 400);
         } catch (Throwable ignored) {}
+=======
+        ColorStateList bgTint = ColorStateList.valueOf(FAB_BACKGROUND);
+        ColorStateList iconTint = ColorStateList.valueOf(FAB_ICON);
+
+        v.setBackgroundTintList(bgTint);
+        v.setBackgroundTintMode(PorterDuff.Mode.SRC_IN);
+        tintDrawable(v.getBackground(), FAB_BACKGROUND);
+
+        Drawable fg = v.getForeground();
+        if (fg != null) {
+            Drawable mutatedFg = fg.mutate();
+            if (mutatedFg instanceof GradientDrawable) {
+                ((GradientDrawable) mutatedFg).setStroke(0, Color.TRANSPARENT);
+            }
+        }
+
+        if (v instanceof ImageView) {
+            ImageView iv = (ImageView) v;
+            iv.setImageTintList(iconTint);
+            iv.setImageTintMode(PorterDuff.Mode.SRC_IN);
+            tintDrawable(iv.getDrawable(), FAB_ICON);
+        } else if (v instanceof ViewGroup) {
+            tintChildImages((ViewGroup) v, iconTint);
+        }
+    }
+
+    private void tintChildImages(ViewGroup group, ColorStateList iconTint) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ImageView) {
+                ImageView iv = (ImageView) child;
+                iv.setImageTintList(iconTint);
+                iv.setImageTintMode(PorterDuff.Mode.SRC_IN);
+                tintDrawable(iv.getDrawable(), FAB_ICON);
+            } else if (child instanceof ViewGroup) {
+                tintChildImages((ViewGroup) child, iconTint);
+            }
+        }
+    }
+
+    private void tintDrawable(Drawable d, int color) {
+        if (d == null) return;
+        Drawable mutated = d.mutate();
+        if (mutated instanceof LayerDrawable) {
+            LayerDrawable layer = (LayerDrawable) mutated;
+            for (int i = 0; i < layer.getNumberOfLayers(); i++) {
+                tintDrawable(layer.getDrawable(i), color);
+            }
+        } else if (mutated instanceof GradientDrawable) {
+            ((GradientDrawable) mutated).setColor(color);
+        } else {
+            mutated.setTintList(ColorStateList.valueOf(color));
+            mutated.setTintMode(PorterDuff.Mode.SRC_IN);
+        }
+    }
+
+    private static boolean isFabClass(Class<?> c) {
+        while (c != null && c != View.class) {
+            String name = c.getName();
+            if (name.contains("FloatingActionButton") || name.contains("WDSFab")) return true;
+            c = c.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean isLightOrNeedsTheme(View v) {
+        if (Boolean.TRUE.equals(v.getTag(FAB_TAG))) return true;
+        ColorStateList tint = v.getBackgroundTintList();
+        if (tint == null) return false;
+        int color = tint.getDefaultColor();
+        if (Color.alpha(color) < 200) return false;
+        double lum = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
+        return lum > 0.5;
+>>>>>>> theirs
     }
 
     private int getModifiedColor(int originalColor, int pureBlack, int darkGrey) {
