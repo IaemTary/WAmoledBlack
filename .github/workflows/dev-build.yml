@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches: [ "main", "dev" ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
@@ -32,10 +33,20 @@ jobs:
         $BT/zipalign -p 4 $OUT/app-release-unsigned.apk $OUT/aligned.apk
         $BT/apksigner sign --ks release.keystore --ks-pass pass:android --out $OUT/WAmoledBlack.apk $OUT/aligned.apk
 
+    - uses: actions/upload-artifact@v4
+      with:
+        name: WAmoledBlack
+        path: app/build/outputs/apk/release/WAmoledBlack.apk
+        compression-level: 0
+
     - name: Publish release
-      if: github.ref == 'refs/heads/main'
+      if: startsWith(github.ref, 'refs/tags/v')
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh release delete latest --cleanup-tag -y || true
-        gh release create latest app/build/outputs/apk/release/WAmoledBlack.apk --title "Latest build" --notes "Automatic build of the latest commit on main."
+        APK=app/build/outputs/apk/release/WAmoledBlack.apk
+        if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+        else
+          gh release create "$GITHUB_REF_NAME" "$APK" --title "WAmoledBlack $GITHUB_REF_NAME" --generate-notes
+        fi
