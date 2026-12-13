@@ -31,7 +31,7 @@ A minimalist, ultra-lightweight (~20KB) LSPosed module that forces a pure AMOLED
 
 ## 🚀 Installation
 
-1. Open the [Actions](https://github.com/IaemTary/WAmoledBlack/actions) tab, tap the latest successful run, and download the **WAmoledBlack** artifact. Extract the zip to get `WAmoledBlack.apk`.
+1. Go to the [Releases](https://github.com/IaemTary/WAmoledBlack/releases) page and download `WAmoledBlack.apk`.
 2. Install the APK on your device.
 3. Open **LSPosed Manager**, go to Modules, and enable **WAmoledBlack**.
 4. In the module scope, tick **WhatsApp** (`com.whatsapp`) and/or **WhatsApp Business** (`com.whatsapp.w4b`).
