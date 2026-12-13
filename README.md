@@ -1,4 +1,4 @@
-# WAmoledBlack 🌙
+# WAmoledBlack 🌘
 
 A minimalist, ultra-lightweight (~20KB) LSPosed module that forces a pure AMOLED deep dark mode on the official **WhatsApp** and **WhatsApp Business** clients. No bloated features, no heavy UI injection, just true black pixels to save battery and reduce eye strain.
 
