@@ -1,46 +1,36 @@
-name: Dev Test Build
+name: Build APK
 
 on:
   push:
-    branches: [ "dev" ]
+    branches: [ "main", "dev" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
 
-    - name: Set up Java Development Kit (JDK)
-      uses: actions/setup-java@v4
+    - uses: actions/setup-java@v4
       with:
         java-version: '17'
         distribution: 'temurin'
 
-    # The clean, fast, original approach. No extra plugins needed for Java.
-    - name: Compile Release APK using Gradle
+    - name: Compile release APK
       run: gradle assembleRelease
 
-    - name: Decode Permanent Keystore
-      run: |
-        cat << 'EOF' > encoded_key.txt
-        ${{ secrets.KEYSTORE_BASE64 }}
-        EOF
-        sed -i '/---/d' encoded_key.txt
-        tr -d '\r\n ' < encoded_key.txt | base64 --decode > release.keystore
+    - name: Generate signing key
+      run: keytool -genkeypair -keystore release.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=WaDeepDark"
 
-    - name: Zipalign and Sign Release APK (V2 Signature)
+    - name: Align and sign
       run: |
-        BUILD_TOOLS_DIR=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
-        
-        $BUILD_TOOLS_DIR/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
-        
-        $BUILD_TOOLS_DIR/apksigner sign --ks release.keystore --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --out app/build/outputs/apk/release/WaDeepDark.apk app/build/outputs/apk/release/app-release-aligned.apk
+        BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+        OUT=app/build/outputs/apk/release
+        $BT/zipalign -p 4 $OUT/app-release-unsigned.apk $OUT/aligned.apk
+        $BT/apksigner sign --ks release.keystore --ks-pass pass:android --out $OUT/WaDeepDark.apk $OUT/aligned.apk
 
-    - name: Upload Test APK
-      uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v4
       with:
-        name: WaDeepDark-Dev-Test
+        name: WaDeepDark
         path: app/build/outputs/apk/release/WaDeepDark.apk
         compression-level: 0
