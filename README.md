@@ -14,14 +14,14 @@ A minimalist, ultra-lightweight (~20KB) LSPosed module that forces a pure AMOLED
 ## ⚙️ Requirements
 1. **Rooted Device** (Magisk, KernelSU, or APatch)
 2. **LSPosed Framework** installed and active
-3. Official **WhatsApp** (Targeting Android 9.0+)
+3. Official **WhatsApp** or **WhatsApp Business** (Targeting Android 9.0+)
 ## 🚀 Installation
 1. Go to the [Releases](https://github.com/Dhangofa/WaDeepDark/releases) page and download the latest `WaDeepDark.apk`.
 2. Install the APK on your device.
 3. Open the **LSPosed Manager** app.
 4. Go to Modules -> Enable **WaDeepDark**.
-5. Ensure **WhatsApp** (`com.whatsapp`) is checked in the module scope.
-6. **Force Stop** WhatsApp from your Android App Settings, then reopen it to clear the UI cache or restart the phone.
+5. Ensure **WhatsApp** (`com.whatsapp`) and/or **WhatsApp Business** (`com.whatsapp.w4b`) is checked in the module scope.
+6. **Force Stop** WhatsApp from your Android App Settings, then reopen it to clear the UI cache or restart your phone.
 ## 🛠️ How it Works (For Developers)
 Heavy WhatsApp mods often inject CSS, hook specific obfuscated `View` classes, or rely on `Resources.getColor()`. Those methods break constantly because modern WhatsApp uses Jetpack Compose, dynamic Material You theming, and heavily cached `ColorStateLists`. 
 WaDeepDark takes a "God Mode", system-level approach. It hooks directly into `android.graphics.Canvas`, `android.graphics.Paint`, and `android.app.Activity`. 
