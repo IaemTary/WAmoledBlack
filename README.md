@@ -37,8 +37,6 @@ A minimalist, ultra-lightweight (~20KB) LSPosed module that forces a pure AMOLED
 4. In the module scope, tick **WhatsApp** (`com.whatsapp`) and/or **WhatsApp Business** (`com.whatsapp.w4b`).
 5. **Force stop** the app from Android settings, then reopen it (or restart your phone) to clear the UI cache.
 
-> Every CI build is signed with a freshly generated key. To update, uninstall the old version first.
-
 ## 🛠️ How it Works (For Developers)
 
 Heavy WhatsApp mods often inject CSS, hook specific obfuscated `View` classes, or rely on `Resources.getColor()`. Those methods break constantly because modern WhatsApp uses Jetpack Compose, dynamic Material You theming, and heavily cached `ColorStateLists`.
