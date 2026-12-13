@@ -4,7 +4,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="WaDeepDark"
+        android:label="WAmoledBlack"
         android:supportsRtl="true">
 
         <meta-data
@@ -12,7 +12,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Forces pure AMOLED Black on WhatsApp." />
+            android:value="Forces pure AMOLED Black on WhatsApp and WhatsApp Business." />
         <meta-data
             android:name="xposedminversion"
             android:value="82" />

@@ -20,17 +20,17 @@ jobs:
       run: gradle assembleRelease
 
     - name: Generate signing key
-      run: keytool -genkeypair -keystore release.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=WaDeepDark"
+      run: keytool -genkeypair -keystore release.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=WAmoledBlack"
 
     - name: Align and sign
       run: |
         BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
         OUT=app/build/outputs/apk/release
         $BT/zipalign -p 4 $OUT/app-release-unsigned.apk $OUT/aligned.apk
-        $BT/apksigner sign --ks release.keystore --ks-pass pass:android --out $OUT/WaDeepDark.apk $OUT/aligned.apk
+        $BT/apksigner sign --ks release.keystore --ks-pass pass:android --out $OUT/WAmoledBlack.apk $OUT/aligned.apk
 
     - uses: actions/upload-artifact@v4
       with:
-        name: WaDeepDark
-        path: app/build/outputs/apk/release/WaDeepDark.apk
+        name: WAmoledBlack
+        path: app/build/outputs/apk/release/WAmoledBlack.apk
         compression-level: 0

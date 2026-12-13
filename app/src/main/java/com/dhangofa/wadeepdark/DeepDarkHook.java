@@ -78,9 +78,9 @@ public class DeepDarkHook implements IXposedHookLoadPackage {
                 XposedHelpers.findAndHookConstructor(android.graphics.BlendModeColorFilter.class, int.class, android.graphics.BlendMode.class, colorInterceptHook);
             }
 
-            XposedBridge.log("WaDeepDark: Precise UI Targeting Active!");
+            XposedBridge.log("WAmoledBlack: Precise UI Targeting Active!");
         } catch (Throwable t) {
-            XposedBridge.log("WaDeepDark Error: " + t.getMessage());
+            XposedBridge.log("WAmoledBlack Error: " + t.getMessage());
         }
     }
 

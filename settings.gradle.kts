@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url = uri("https://api.xposed.info/") }
     }
 }
-rootProject.name = "WaDeepDark"
+rootProject.name = "WAmoledBlack"
 include(":app")
