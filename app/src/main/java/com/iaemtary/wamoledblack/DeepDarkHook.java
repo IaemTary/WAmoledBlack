@@ -1,4 +1,4 @@
-package com.dhangofa.wadeepdark;
+package com.iaemtary.wamoledblack;
 
 import android.app.Activity;
 import android.content.res.ColorStateList;

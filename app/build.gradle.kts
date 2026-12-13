@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.dhangofa.wadeepdark"
+    namespace = "com.iaemtary.wamoledblack"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.dhangofa.wadeepdark"
+        applicationId = "com.iaemtary.wamoledblack"
         minSdk = 28
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.2"
+        versionCode = 3
+        versionName = "1.3"
     }
 
     buildTypes {

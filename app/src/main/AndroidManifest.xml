@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.dhangofa.wadeepdark">
+    package="com.iaemtary.wamoledblack">
 
     <application
         android:allowBackup="true"
@@ -21,7 +21,7 @@
             android:resource="@array/xposed_scope" />
         <meta-data
             android:name="xposedinit"
-            android:value="com.dhangofa.wadeepdark.DeepDarkHook" />
+            android:value="com.iaemtary.wamoledblack.DeepDarkHook" />
             
     </application>
 </manifest>

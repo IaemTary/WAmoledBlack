@@ -1,1 +1,1 @@
--keep class com.dhangofa.wadeepdark.** { *; }
+-keep class com.iaemtary.wamoledblack.** { *; }
