@@ -23,15 +23,23 @@ jobs:
     - name: Compile release APK
       run: gradle assembleRelease
 
-    - name: Generate signing key
-      run: keytool -genkeypair -keystore release.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=WAmoledBlack"
-
     - name: Align and sign
+      env:
+        KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
       run: |
+        if [ -n "$KS_B64" ]; then
+          echo "$KS_B64" | base64 -d > release.keystore
+        else
+          echo "No release key set: using a throwaway key for this build."
+          export KS_PASS=android
+          keytool -genkeypair -keystore release.keystore -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=WAmoledBlack"
+        fi
         BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
         OUT=app/build/outputs/apk/release
         $BT/zipalign -p 4 $OUT/app-release-unsigned.apk $OUT/aligned.apk
-        $BT/apksigner sign --ks release.keystore --ks-pass pass:android --out $OUT/WAmoledBlack.apk $OUT/aligned.apk
+        $BT/apksigner sign --ks release.keystore --ks-type pkcs12 --ks-key-alias key --ks-pass env:KS_PASS --out $OUT/WAmoledBlack.apk $OUT/aligned.apk
+        $BT/apksigner verify --print-certs $OUT/WAmoledBlack.apk | grep "SHA-256"
 
     - uses: actions/upload-artifact@v4
       with:
